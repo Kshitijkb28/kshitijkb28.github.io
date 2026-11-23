@@ -11,7 +11,12 @@ import { rowColour } from "./ramp";
 
 type Mode = "motion" | "gsap" | "static";
 
-const rows = skills.map((group) => ({ ...group, colour: rowColour(group.rampIndex) }));
+const rows = skills.map((group, i) => ({ ...group, colour: rowColour(i, skills.length) }));
+
+/** Mini tower geometry: slab height and the step between slabs (px); the box grows with the number of groups. */
+const SLAB = 16;
+const SLAB_STEP = 34;
+const TOWER_HEIGHT = SLAB + SLAB_STEP * Math.max(0, rows.length - 1);
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const rowVariants = {
@@ -140,8 +145,8 @@ export function StackRows() {
       <div aria-hidden="true" className="hidden items-center justify-center lg:flex">
         <div
           data-active={active ?? undefined}
-          className="relative h-40 w-[200px]"
-          style={{ transform: "perspective(600px) rotateX(55deg) rotateZ(-20deg)", transformStyle: "preserve-3d" }}
+          className="relative w-[200px]"
+          style={{ height: TOWER_HEIGHT, transform: "perspective(600px) rotateX(55deg) rotateZ(-20deg)", transformStyle: "preserve-3d" }}
         >
           {rows.map((row, i) => {
             const isActive = active === i;
@@ -150,13 +155,14 @@ export function StackRows() {
               <div
                 key={row.id}
                 className={clsx(
-                  "absolute inset-x-0 top-0 h-4 rounded-md transition-[scale,opacity,filter] duration-300 ease-out",
+                  "absolute inset-x-0 top-0 rounded-md transition-[scale,opacity,filter] duration-300 ease-out",
                   isActive && "scale-110 brightness-125",
                   dimmed && "opacity-40 brightness-75",
                 )}
                 style={{
                   background: row.colour,
-                  transform: `translateY(${i * 34}px)`,
+                  height: SLAB,
+                  transform: `translateY(${i * SLAB_STEP}px)`,
                   boxShadow: `0 6px 0 -1px color-mix(in srgb, ${row.colour} 55%, #0A0B0E)`,
                 }}
               />

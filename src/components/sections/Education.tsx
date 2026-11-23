@@ -7,8 +7,8 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 
 /**
- * "05 / Education" — two quiet entries from resume.ts.
- * md+: two side-by-side cards (period on top, score numeral + hairline bar at the bottom).
+ * "05 / Education" — quiet entries from resume.ts, one per line on the résumé.
+ * md+: side-by-side cards (period on top, score numeral + hairline bar at the bottom).
  * <md: a single-column hairline list (school, degree · field, one mono "period · score" row, then the bar).
  * The whole file is a client module because the entrance animation needs `m.div`;
  * every string still comes from `education` and is server-rendered as static HTML.

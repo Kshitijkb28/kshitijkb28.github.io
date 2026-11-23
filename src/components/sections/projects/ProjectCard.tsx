@@ -50,6 +50,7 @@ interface Props {
 export function ProjectCard({ project, total, className }: Props) {
   const skin = skins[project.skin];
   const titleId = `project-${project.id}-title`;
+  const linkText = project.linkLabel ?? `Visit ${project.domain}`;
   return (
     <article
       aria-labelledby={titleId}
@@ -82,7 +83,7 @@ export function ProjectCard({ project, total, className }: Props) {
             <span className="sr-only">of </span>
             {total}
           </span>
-          <span>{project.period}</span>
+          <span>{project.context}</span>
         </p>
 
         <h3 id={titleId} className="font-display text-step-2 wrap-anywhere mt-4 font-extrabold">
@@ -114,9 +115,9 @@ export function ProjectCard({ project, total, className }: Props) {
             size="lg"
             icon={<ArrowUpRight aria-hidden="true" />}
             className={clsx("wrap-anywhere w-full text-center whitespace-normal! sm:w-auto", skin.button)}
-            aria-label={`Visit ${project.domain} (opens in a new tab)`}
+            aria-label={`${linkText} (opens in a new tab)`}
           >
-            Visit {project.domain}
+            {linkText}
           </Button>
         </div>
       </div>

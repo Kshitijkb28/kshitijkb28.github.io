@@ -15,7 +15,7 @@ const DRAG_THRESHOLD = 6; // px before a mouse press becomes a drag (clicks on "
 const DRAG_RATIO = 1.15; // page scroll per pixel dragged
 
 /**
- * Desktop (≥1024px, fine pointer, motion ok): the section pins and the three cards scrub horizontally.
+ * Desktop (≥1024px, fine pointer, motion ok): the section pins and the project cards scrub horizontally.
  * The scrub is driven by the page scroll, so besides the wheel it also answers horizontal trackpad swipes,
  * click-and-drag on the track, the prev/next arrows and keyboard focus — all of which just move the page
  * to the matching scroll position (through Lenis when it is active).

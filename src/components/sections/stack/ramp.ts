@@ -9,10 +9,10 @@ export function mix(a: string, b: string, t: number): string {
 }
 
 /**
- * Row colour for a `rampIndex` 0..4: tangerine (0) → amber (2) → mint (4),
+ * Row colour for row `index` of `count`: tangerine (first) → amber (middle) → mint (last),
  * matching the hero tower's top → bottom orientation.
  */
-export function rowColour(rampIndex: number): string {
-  const t = Math.min(1, Math.max(0, rampIndex / 4));
+export function rowColour(index: number, count: number): string {
+  const t = Math.min(1, Math.max(0, index / Math.max(1, count - 1)));
   return t <= 0.5 ? mix(ramp.tangerine, ramp.amber, t * 2) : mix(ramp.amber, ramp.mint, (t - 0.5) * 2);
 }

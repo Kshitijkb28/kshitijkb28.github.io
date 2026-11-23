@@ -69,7 +69,6 @@ const personJsonLd = {
   url: SITE.url,
   address: { "@type": "PostalAddress", addressLocality: profile.city, addressCountry: "IN" },
   sameAs: [links.github.href, links.linkedin.href, links.site.href],
-  worksFor: { "@type": "Organization", name: profile.now.company, url: profile.now.href },
   knowsAbout: allSkills,
 };
 

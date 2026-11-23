@@ -8,7 +8,7 @@ import { WordFill } from "./about/WordFill";
 import { StatNumber } from "./about/StatNumber";
 import { FactsList } from "./about/FactsList";
 
-const nowLabel = `${profile.now.role} @ ${profile.now.company}`;
+const latestLabel = `${profile.latest.role} @ ${profile.latest.company}`;
 
 /** Portrait tile: the ringed Monogram (96 on phones, 160 on lg+), or a plain <img> if a photo is ever configured. */
 function Portrait() {
@@ -52,16 +52,16 @@ export function About() {
               <div className="order-1 flex items-center gap-5 lg:flex-col lg:items-start lg:gap-8">
                 <Portrait />
                 <div className="min-w-0">
-                  <p className="label-mono text-muted">{profile.now.label}</p>
+                  <p className="label-mono text-muted">{profile.latest.label}</p>
                   <a
-                    href={profile.now.href}
+                    href={profile.latest.href}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="pressable mt-1 inline-flex min-h-11 max-w-full items-center gap-1.5 font-display text-step-0 font-semibold text-text"
                   >
                     <span className="flip wrap-anywhere">
-                      <span>{nowLabel}</span>
-                      <span aria-hidden="true">{nowLabel}</span>
+                      <span>{latestLabel}</span>
+                      <span aria-hidden="true">{latestLabel}</span>
                     </span>
                     <ArrowUpRight size={18} strokeWidth={2.25} className="shrink-0" aria-hidden="true" />
                   </a>
@@ -89,7 +89,7 @@ export function About() {
               <div className="order-2 space-y-6 lg:space-y-8">
                 <WordFill text={profile.summary[0]} className="font-body text-step-1 max-w-[32ch] text-text" />
                 <p className="text-step-0 max-w-[60ch] text-muted">{profile.summary[1]}</p>
-                <p className="text-step-0 max-w-[60ch] text-text">{profile.nowLine}</p>
+                <p className="text-step-0 max-w-[60ch] text-text">{profile.latestLine}</p>
               </div>
 
               <div className="order-4 lg:mt-14">

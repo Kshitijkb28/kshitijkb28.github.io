@@ -69,15 +69,15 @@ export function Hero() {
 
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3" data-hero-secondary>
               <a
-                href={profile.now.href}
+                href={profile.latest.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="pressable label-mono inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-3.5 text-text/90 hover:border-mint/50"
               >
                 <span className="size-1.5 shrink-0 rounded-full bg-mint" aria-hidden="true" />
-                <span className="hidden text-muted xs:inline">{profile.now.label}</span>
+                <span className="hidden text-muted xs:inline">{profile.latest.label}</span>
                 <span>
-                  {profile.now.role} @ {profile.now.company}
+                  {profile.latest.role} @ {profile.latest.company}
                 </span>
                 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
