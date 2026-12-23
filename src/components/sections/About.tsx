@@ -1,5 +1,6 @@
+import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { allSkills, profile, stats } from "@/data/resume";
+import type { SiteView } from "@/data/view";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Monogram } from "@/components/ui/Monogram";
 import { Marquee } from "@/components/ui/Marquee";
@@ -8,16 +9,17 @@ import { WordFill } from "./about/WordFill";
 import { StatNumber } from "./about/StatNumber";
 import { FactsList } from "./about/FactsList";
 
-const latestLabel = `${profile.latest.role} @ ${profile.latest.company}`;
+/** Optional portrait in `public/` (e.g. "/portrait.jpg"). The GitHub avatar is a default identicon, so none is used. */
+const PHOTO: string | null = null;
 
 /** Portrait tile: the ringed Monogram (96 on phones, 160 on lg+), or a plain <img> if a photo is ever configured. */
-function Portrait() {
-  if (profile.photo) {
+function Portrait({ name }: { name: string }) {
+  if (PHOTO) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- brief asks for a plain <img> with explicit dimensions
       <img
-        src={profile.photo}
-        alt={`Portrait of ${profile.name}`}
+        src={PHOTO}
+        alt={`Portrait of ${name}`}
         width={160}
         height={160}
         className="size-24 shrink-0 rounded-[27px] object-cover lg:size-40 lg:rounded-[45px]"
@@ -37,12 +39,17 @@ function Portrait() {
 }
 
 /** 01 / About — server component; animated parts live in ./about/* client components. */
-export function About() {
+export function About({ view, action }: { view: SiteView; action?: ReactNode }) {
+  const { profile, stats, facts, skills, sections } = view;
+  const { latest } = profile;
+  const latestLabel = `${latest.role} @ ${latest.company}`;
+  const [lead, ...rest] = profile.summary;
+  const allSkills = Array.from(new Set(skills.flatMap((g) => g.items)));
   return (
     <section id="about" data-section="about" aria-labelledby="about-title" className="relative bg-ink py-20 md:py-28 lg:py-36">
       <div className="container-x">
         <AboutReveal>
-          <SectionHeading id="about" />
+          <SectionHeading meta={sections.about} action={action} />
 
           {/* Below lg both columns are `display: contents`, so the four blocks become direct grid items and are
               ordered portrait → paragraphs → stats → facts. On lg+ they are real columns (5/12 sticky + 7/12). */}
@@ -50,35 +57,39 @@ export function About() {
             {/* Left column */}
             <div className="contents lg:col-span-5 lg:block lg:sticky lg:top-28 lg:self-start">
               <div className="order-1 flex items-center gap-5 lg:flex-col lg:items-start lg:gap-8">
-                <Portrait />
+                <Portrait name={profile.name} />
                 <div className="min-w-0">
-                  <p className="label-mono text-muted">{profile.latest.label}</p>
-                  <a
-                    href={profile.latest.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="pressable mt-1 inline-flex min-h-11 max-w-full items-center gap-1.5 font-display text-step-0 font-semibold text-text"
-                  >
-                    <span className="flip wrap-anywhere">
-                      <span>{latestLabel}</span>
-                      <span aria-hidden="true">{latestLabel}</span>
-                    </span>
-                    <ArrowUpRight size={18} strokeWidth={2.25} className="shrink-0" aria-hidden="true" />
-                  </a>
+                  <p className="label-mono text-muted">{latest.label}</p>
+                  {latest.href ? (
+                    <a
+                      href={latest.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pressable mt-1 inline-flex min-h-11 max-w-full items-center gap-1.5 font-display text-step-0 font-semibold text-text"
+                    >
+                      <span className="flip wrap-anywhere">
+                        <span>{latestLabel}</span>
+                        <span aria-hidden="true">{latestLabel}</span>
+                      </span>
+                      <ArrowUpRight size={18} strokeWidth={2.25} className="shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <p className="font-display text-step-0 wrap-anywhere mt-1 font-semibold text-text">{latestLabel}</p>
+                  )}
                 </div>
               </div>
 
               <ul className="order-3 grid grid-cols-3 gap-2 lg:mt-10 lg:gap-3">
-                {stats.map((stat) => (
-                  <li key={stat.label} className="card-surface min-w-0 rounded-2xl px-2.5 py-3 xs:p-4 lg:rounded-3xl lg:p-5">
+                {stats.map((stat, i) => (
+                  <li key={i} className="card-surface min-w-0 rounded-2xl px-2.5 py-3 xs:p-4 lg:rounded-3xl lg:p-5">
                     <p className="font-display text-step-2 font-extrabold leading-none tracking-[-0.03em] text-text">
                       <StatNumber value={stat.value} />
                       {stat.suffix ? <span className="text-[0.5em] font-bold text-muted">{stat.suffix}</span> : null}
                     </p>
-                    <p className="mt-2 font-mono text-[10px] uppercase leading-tight tracking-[0.04em] text-text lg:text-xs lg:tracking-[0.08em]">
+                    <p className="wrap-anywhere mt-2 font-mono text-[10px] uppercase leading-tight tracking-[0.04em] text-text xl:text-xs xl:tracking-[0.08em]">
                       {stat.label}
                     </p>
-                    {"caption" in stat ? <p className="text-step--1 wrap-anywhere mt-1 text-muted">{stat.caption}</p> : null}
+                    {stat.caption ? <p className="text-step--1 wrap-anywhere mt-1 text-muted">{stat.caption}</p> : null}
                   </li>
                 ))}
               </ul>
@@ -87,13 +98,17 @@ export function About() {
             {/* Right column */}
             <div className="contents lg:col-span-7 lg:block">
               <div className="order-2 space-y-6 lg:space-y-8">
-                <WordFill text={profile.summary[0]} className="font-body text-step-1 max-w-[32ch] text-text" />
-                <p className="text-step-0 max-w-[60ch] text-muted">{profile.summary[1]}</p>
-                <p className="text-step-0 max-w-[60ch] text-text">{profile.latestLine}</p>
+                <WordFill text={lead} className="font-body text-step-1 wrap-anywhere max-w-[32ch] text-text" />
+                {rest.map((paragraph, i) => (
+                  <p key={i} className="text-step-0 wrap-anywhere max-w-[60ch] text-muted">
+                    {paragraph}
+                  </p>
+                ))}
+                <p className="text-step-0 wrap-anywhere max-w-[60ch] text-text">{profile.latestLine}</p>
               </div>
 
               <div className="order-4 lg:mt-14">
-                <FactsList />
+                <FactsList facts={facts} />
               </div>
             </div>
           </div>

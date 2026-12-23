@@ -7,7 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "build:static": "STATIC_EXPORT=1 next build"
+    "build:static": "STATIC_EXPORT=1 next build",
+    "test": "vitest run",
+    "make:og": "node scripts/make-og.mjs",
+    "verify:overflow": "node scripts/verify/overflow.mjs",
+    "verify:editor": "node scripts/verify/editor.mjs",
+    "verify:publish": "node scripts/verify/publish.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -28,13 +33,15 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.186.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.0",
+    "playwright-core": "^1.66.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

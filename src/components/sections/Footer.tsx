@@ -2,24 +2,18 @@
 
 import { m } from "motion/react";
 import { ArrowUp } from "lucide-react";
-import { profile, links, SITE } from "@/data/resume";
+import type { Content } from "@/data/contract";
+import type { ViewProfile } from "@/data/view";
 import { Monogram } from "@/components/ui/Monogram";
 import { FlipLink } from "@/components/ui/FlipLink";
 import { Button } from "@/components/ui/Button";
 import { Clock } from "@/components/nav/Clock";
 import { useLenis } from "lenis/react";
 import { useScrollTo } from "@/hooks/useScrollTo";
-import { useReducedMotion } from "@/hooks/useMediaQuery";
+import { useStill } from "@/hooks/useStill";
 
 /** True for this build (Next.js + React Three Fiber hero + GSAP). */
 const BUILT_WITH = "Built with Next.js, React Three Fiber and GSAP";
-
-const footerLinks = [
-  { label: links.github.label, href: links.github.href },
-  { label: links.linkedin.label, href: links.linkedin.href },
-  { label: links.site.label, href: links.site.href },
-  { label: "Email", href: `mailto:${profile.email}` },
-] as const;
 
 /** Scrolls back to the hero (`id="top"`). Round icon button on lg+, full-width outline button below. */
 function BackToTop() {
@@ -65,8 +59,15 @@ function BackToTop() {
   );
 }
 
-export function Footer() {
-  const reduced = useReducedMotion();
+interface Props {
+  profile: Pick<ViewProfile, "name" | "role" | "city" | "email" | "timezone">;
+  links: Content["links"];
+  year: number;
+}
+
+export function Footer({ profile, links, year }: Props) {
+  const reduced = useStill();
+  const footerLinks = [links.github, links.linkedin, links.site, { label: "Email", href: `mailto:${profile.email}` }];
   return (
     <footer className="hairline bg-ink">
       <m.div
@@ -89,7 +90,7 @@ export function Footer() {
             </p>
             <div className="label-mono flex flex-col gap-1 text-muted">
               <p>
-                © {SITE.year} {profile.name}
+                © {year} {profile.name}
               </p>
               <p>{BUILT_WITH}</p>
             </div>
@@ -98,8 +99,8 @@ export function Footer() {
           {/* Middle: links */}
           <nav aria-label="Footer links">
             <ul className="flex flex-col items-stretch gap-1 lg:items-start">
-              {footerLinks.map((l) => (
-                <li key={l.href} className="flex justify-center lg:justify-start">
+              {footerLinks.map((l, i) => (
+                <li key={i} className="flex justify-center lg:justify-start">
                   <FlipLink
                     label={l.label}
                     href={l.href}
@@ -112,7 +113,7 @@ export function Footer() {
 
           {/* Right: clock + back to top */}
           <div className="flex flex-col items-center gap-5 lg:items-end">
-            <Clock />
+            <Clock city={profile.city} timeZone={profile.timezone} />
             <BackToTop />
           </div>
         </div>

@@ -178,7 +178,10 @@
   top: 12px;
   left: 12px;
   z-index: 100;
-  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
   border-radius: 999px;
   background: var(--color-mint);
   color: var(--color-ink);
@@ -297,6 +300,22 @@ a:focus-visible .flip > span:last-child { transform: translateY(0); }
 @keyframes reveal-safety {
   to { transform: translate3d(0, 0, 0); }
 }
+
+/* ---------- In-page editor (src/components/editor): these attributes are only ever set for the owner ---------- */
+/* the edit bar takes the place of both navigation bars */
+html[data-editing] :is([data-topbar], [data-tabbar]) { display: none; }
+/* its side panel stands beside the page: the page makes room, and the largest type comes down to the narrower column */
+@media (min-width: 80rem) {
+  html[data-editor-panel] {
+    --gutter: 40px;
+    --hero: clamp(2.75rem, 5.4vw, 6rem);
+    --step-3: clamp(2.4rem, 1.2rem + 2.6vw, 4rem);
+    --step-2: clamp(1.7rem, 1.1rem + 1.2vw, 2.4rem);
+  }
+  html[data-editor-panel] body { padding-right: min(440px, 38vw); }
+}
+/* scroll areas inside it keep the wheel to themselves */
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {

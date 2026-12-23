@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { gsap, useGSAP, MQ } from "@/lib/gsap";
+import { usePreview } from "@/hooks/useStill";
 
 interface Props {
   value: number;
@@ -10,15 +11,16 @@ interface Props {
 
 /**
  * Renders the final number in SSR HTML; once JS runs (and motion is allowed) it resets to 0 and counts up
- * the first time the tile enters the viewport. Reduced motion: the final number stays as-is.
+ * the first time the tile enters the viewport. Reduced motion and the editor's preview: the final number stays as-is.
  */
 export function StatNumber({ value, className }: Props) {
+  const preview = usePreview();
   const ref = useRef<HTMLSpanElement>(null);
 
   useGSAP(
     () => {
       const el = ref.current;
-      if (!el) return;
+      if (!el || preview) return;
       const mm = gsap.matchMedia();
       mm.add(MQ.motionOk, () => {
         const counter = { v: 0 };

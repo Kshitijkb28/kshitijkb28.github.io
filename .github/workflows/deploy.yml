@@ -1,3 +1,6 @@
+# Builds the static export and publishes it to GitHub Pages. The in-page editor publishes by committing
+# src/data/content.json here, so every publish runs this workflow; an invalid content.json fails the build step and the
+# site keeps its last good version.
 name: Deploy to GitHub Pages
 
 on:
@@ -24,9 +27,19 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # the share card carries the name, eyebrow and tools from src/data/content.json, which the in-page editor commits;
+      # if it cannot be drawn here the committed opengraph-image.png is used
+      - name: Share image from the content
+        run: npm run make:og
+        continue-on-error: true
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
       - run: npm run build:static
         env:
           NEXT_PUBLIC_SITE_URL: https://kshitijkb28.github.io
+          # the editor commits content.json to this repository and branch
+          NEXT_PUBLIC_CONTENT_REPO: ${{ github.repository }}
+          NEXT_PUBLIC_CONTENT_BRANCH: ${{ github.ref_name }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./out

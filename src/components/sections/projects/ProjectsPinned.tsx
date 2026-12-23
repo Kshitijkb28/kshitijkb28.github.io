@@ -1,18 +1,27 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLenis } from "lenis/react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { projects } from "@/data/resume";
+import type { ViewProject } from "@/data/view";
 import { gsap, useGSAP, MQ, type ScrollTrigger } from "@/lib/gsap";
 import { useSpotlight } from "@/hooks/useSpotlight";
 import { ProjectCard } from "./ProjectCard";
 
-const TOTAL = String(projects.length).padStart(2, "0");
+/** At this window width the pinned track needs a window at least this tall. */
+export interface RoomNeeded {
+  width: number;
+  height: number;
+}
+
+const GAP_TOP = 24; // px between the nav bar and the pinned block, at least
+const GAP_BOTTOM = 16;
 const MAX_TILT = 6; // degrees
 const LETTER_SHIFT = 16; // px
 const DRAG_THRESHOLD = 6; // px before a mouse press becomes a drag (clicks on "Visit" still work)
 const DRAG_RATIO = 1.15; // page scroll per pixel dragged
+
+const navHeight = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 64;
 
 /**
  * Desktop (≥1024px, fine pointer, motion ok): the section pins and the project cards scrub horizontally.
@@ -22,7 +31,8 @@ const DRAG_RATIO = 1.15; // page scroll per pixel dragged
  * All tweens/triggers live inside gsap.matchMedia(MQ.desktopFine) within useGSAP, so Strict Mode double-mount,
  * unmount and a breakpoint change all revert cleanly (gsap.matchMedia restores inline styles).
  */
-export function ProjectsPinned() {
+export function ProjectsPinned({ projects, onTooTall }: { projects: readonly ViewProject[]; onTooTall: (needed: RoomNeeded) => void }) {
+  const total = String(projects.length).padStart(2, "0");
   const pinRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const counterRef = useRef<HTMLParagraphElement>(null);
@@ -33,6 +43,24 @@ export function ProjectsPinned() {
   useEffect(() => {
     lenisRef.current = lenis;
   }, [lenis]);
+
+  // The tallest card sets the block's height; measured before paint, and again when text or the window changes size.
+  useLayoutEffect(() => {
+    const pin = pinRef.current;
+    if (!pin) return;
+    const measure = () => {
+      const height = navHeight() + GAP_TOP + pin.offsetHeight + GAP_BOTTOM;
+      if (window.innerHeight < height) onTooTall({ width: window.innerWidth, height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(pin);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [onTooTall]);
 
   /** Moves the page (Lenis when present) so the scrub lands on the given scroll position. */
   const scrollPageTo = (y: number, mode: "smooth" | "follow" | "instant") => {
@@ -67,7 +95,7 @@ export function ProjectsPinned() {
       const mm = gsap.matchMedia();
 
       mm.add(MQ.desktopFine, () => {
-        const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 64;
+        const navH = navHeight();
         let lastIndex = -1;
 
         // Horizontal scrub. The travel includes the track's own left offset (container gutter / centring)
@@ -81,13 +109,13 @@ export function ProjectsPinned() {
             scrub: 0.6,
             anticipatePin: 1,
             invalidateOnRefresh: true,
-            start: () => `top ${Math.max(navH + 24, Math.round((window.innerHeight - pin.offsetHeight) / 2))}`,
+            start: () => `top ${Math.max(navH + GAP_TOP, Math.round((window.innerHeight - pin.offsetHeight) / 2))}`,
             end: () => "+=" + (track.scrollWidth - window.innerWidth + 200),
             onUpdate: (self) => {
               const i = Math.min(projects.length - 1, Math.round(self.progress * (projects.length - 1)));
               if (i === lastIndex || !counterRef.current) return;
               lastIndex = i;
-              counterRef.current.textContent = `${projects[i].index} — ${TOTAL}`;
+              counterRef.current.textContent = `${projects[i].index} — ${total}`;
             },
           },
         });
@@ -233,7 +261,7 @@ export function ProjectsPinned() {
         </p>
         <div className="flex items-center gap-4">
           <p ref={counterRef} aria-hidden="true" className="label-mono text-muted tabular-nums">
-            {projects[0].index} — {TOTAL}
+            {projects[0].index} — {total}
           </p>
           <div className="flex items-center gap-2" role="group" aria-label="Projects navigation">
             <button
@@ -260,7 +288,7 @@ export function ProjectsPinned() {
         <div ref={trackRef} className="flex cursor-grab select-none items-stretch gap-8 will-change-transform">
           {projects.map((project) => (
             <div key={project.id} data-tilt="" className="w-[60vw] max-w-[840px] shrink-0">
-              <ProjectCard project={project} total={TOTAL} className="h-full" />
+              <ProjectCard project={project} total={total} className="h-full" />
             </div>
           ))}
         </div>

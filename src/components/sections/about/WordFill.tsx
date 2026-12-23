@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { gsap, SplitText, useGSAP, MQ } from "@/lib/gsap";
+import { usePreview } from "@/hooks/useStill";
 
 interface Props {
   text: string;
@@ -11,15 +12,17 @@ interface Props {
 /**
  * "Word-fill" scrub reveal: each word fades from 0.15 → 1 as the paragraph scrolls from 80% → 30% of the viewport.
  * Split happens after fonts are ready (inside the gsap context), `autoSplit` re-splits on resize and re-runs the tween
- * returned from `onSplit`. Reduced motion: no split, the paragraph stays at full opacity (its SSR state).
+ * returned from `onSplit`. Reduced motion and the editor's preview: no split, the paragraph stays at full opacity (its
+ * SSR state).
  */
 export function WordFill({ text, className }: Props) {
+  const preview = usePreview();
   const ref = useRef<HTMLParagraphElement>(null);
 
   useGSAP(
     () => {
       const el = ref.current;
-      if (!el) return;
+      if (!el || preview) return;
       const mm = gsap.matchMedia();
       mm.add({ motionOk: MQ.motionOk, coarse: MQ.coarse }, (ctx) => {
         const conditions = (ctx.conditions ?? {}) as { motionOk?: boolean; coarse?: boolean };

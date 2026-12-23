@@ -55,6 +55,7 @@ export function TabBar() {
 
   return (
     <nav
+      data-tabbar=""
       aria-label="Sections"
       className="card-surface fixed inset-x-3 z-50 mx-auto h-14 max-w-[420px] rounded-full lg:hidden"
       style={{

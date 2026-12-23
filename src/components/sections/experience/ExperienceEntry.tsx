@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import type { Experience } from "@/data/resume";
+import type { ViewExperience } from "@/data/view";
 import { Chip } from "@/components/ui/Chip";
 import { Bullets } from "./Bullets";
 
@@ -10,7 +10,7 @@ import { Bullets } from "./Bullets";
  *
  * Node geometry: `--rail-x` is the rail's left edge inside the list, `--entry-x` the entry's left edge, `--node` the dot size.
  */
-export function ExperienceEntry({ entry }: { entry: Experience }) {
+export function ExperienceEntry({ entry }: { entry: ViewExperience }) {
   return (
     <li
       data-entry
@@ -24,7 +24,7 @@ export function ExperienceEntry({ entry }: { entry: Experience }) {
       />
 
       {/* Left column (sticky on desktop) */}
-      <div className="relative lg:col-span-5 lg:sticky lg:top-28 lg:self-start">
+      <div className="relative min-w-0 lg:col-span-5 lg:sticky lg:top-28 lg:self-start">
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -top-14 -left-3 hidden font-display text-[8rem] leading-none font-extrabold text-text/5 select-none lg:block"
@@ -33,41 +33,53 @@ export function ExperienceEntry({ entry }: { entry: Experience }) {
         </span>
 
         <h3 className="relative wrap-anywhere">
-          <a
-            href={entry.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="pressable group/link inline-flex min-h-11 items-center gap-1.5 rounded-md font-display text-step-1 font-extrabold text-text lg:gap-2 lg:text-step-2"
-          >
-            <span data-company>{entry.company}</span>
-            <ArrowUpRight
-              aria-hidden="true"
-              className="size-[0.8em] shrink-0 text-tangerine transition-transform duration-300 ease-out group-hover/entry:translate-x-[3px] group-hover/entry:-translate-y-[3px] group-hover/link:translate-x-[3px] group-hover/link:-translate-y-[3px]"
-            />
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
+          {entry.href ? (
+            <a
+              href={entry.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pressable group/link inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-md font-display text-step-1 font-extrabold text-text lg:gap-2 lg:text-step-2"
+            >
+              <span data-company className="min-w-0">
+                {entry.company}
+              </span>
+              <ArrowUpRight
+                aria-hidden="true"
+                className="size-[0.8em] shrink-0 text-tangerine transition-transform duration-300 ease-out group-hover/entry:translate-x-[3px] group-hover/entry:-translate-y-[3px] group-hover/link:translate-x-[3px] group-hover/link:-translate-y-[3px]"
+              />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : (
+            <span className="inline-flex min-h-11 max-w-full items-center font-display text-step-1 font-extrabold text-text lg:text-step-2">
+              <span data-company className="min-w-0">
+                {entry.company}
+              </span>
+            </span>
+          )}
         </h3>
 
-        <p className="relative mt-1 text-step-0 text-text/80 lg:mt-2">{entry.role}</p>
+        <p className="wrap-anywhere relative mt-1 text-step-0 text-text/80 lg:mt-2">{entry.role}</p>
 
-        <p className="relative mt-2 font-mono text-[11px] leading-[1.4] tracking-[0.08em] text-muted uppercase lg:mt-3 lg:text-[0.75rem]">
+        <p className="wrap-anywhere relative mt-2 font-mono text-[11px] leading-[1.4] tracking-[0.08em] text-muted uppercase lg:mt-3 lg:text-[0.75rem]">
           <time dateTime={entry.start}>{entry.period}</time>
           <span aria-hidden="true"> · </span>
           <span className="sr-only">, </span>
           {entry.location}
         </p>
 
-        <ul className="relative mt-4 flex flex-wrap gap-2 lg:mt-6">
-          {entry.tags.map((tag) => (
-            <li key={tag}>
-              <Chip>{tag}</Chip>
-            </li>
-          ))}
-        </ul>
+        {entry.tags.length ? (
+          <ul className="relative mt-4 flex flex-wrap gap-2 lg:mt-6">
+            {entry.tags.map((tag, i) => (
+              <li key={i} className="flex min-w-0 max-w-full">
+                <Chip>{tag}</Chip>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
 
       {/* Right column — the bullets */}
-      <div className="relative mt-5 lg:col-span-7 lg:mt-0 lg:pt-2">
+      <div className="relative mt-5 min-w-0 lg:col-span-7 lg:mt-0 lg:pt-2">
         <Bullets items={entry.bullets} />
       </div>
     </li>

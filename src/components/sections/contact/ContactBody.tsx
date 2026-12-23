@@ -3,23 +3,15 @@
 import { useRef, type ReactNode } from "react";
 import { m, type Variants } from "motion/react";
 import { ArrowUpRight, Check, Copy, FileText, Mail, Phone } from "lucide-react";
-import { links, profile } from "@/data/resume";
+import type { Content } from "@/data/contract";
+import type { ViewProfile } from "@/data/view";
 import { Button } from "@/components/ui/Button";
 import { useClipboard } from "@/hooks/useClipboard";
 import { useMagnetic } from "@/hooks/useMagnetic";
-import { useReducedMotion } from "@/hooks/useMediaQuery";
+import { usePreview, useStill } from "@/hooks/useStill";
 import { useUI } from "@/store/ui";
 import { gsap, SplitText, useGSAP, MQ } from "@/lib/gsap";
-
-const basedIn = `Based in ${profile.location}.`;
-const mailto = `mailto:${profile.email}`;
-
-const rows = [links.github, links.linkedin, links.site] as const;
-
-/** Hostname + path hint shown next to a row label (only when it adds information). */
-function hrefHint(href: string): string {
-  return href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-}
+import { prettyUrl } from "@/lib/text";
 
 const listVariants: Variants = {
   hidden: {},
@@ -29,14 +21,20 @@ const listVariants: Variants = {
 const buttonClass = "max-md:min-h-[52px] max-md:w-full max-md:text-base";
 
 interface Props {
-  /** The server-rendered `<SectionHeading id="contact" />`. */
+  contact: Pick<ViewProfile, "email" | "phone" | "phoneHref" | "location" | "resumePdf">;
+  links: Content["links"];
+  /** The server-rendered `<SectionHeading />`. */
   children: ReactNode;
 }
 
 /** Heading reveal, "Based in" line, the large email link, the primary actions and the three link rows. */
-export function ContactBody({ children }: Props) {
+export function ContactBody({ contact, links, children }: Props) {
+  const mailto = `mailto:${contact.email}`;
+  const at = contact.email.indexOf("@");
+  const rows = [links.github, links.linkedin, links.site];
   const scope = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
+  const preview = usePreview();
+  const reduced = useStill();
   const showToast = useUI((s) => s.showToast);
   const { copied, copy } = useClipboard(1500);
   const magnetRef = useMagnetic<HTMLSpanElement>();
@@ -50,7 +48,7 @@ export function ContactBody({ children }: Props) {
     () => {
       const h2 = scope.current?.querySelector<HTMLElement>("#contact-title");
       const bold = h2?.querySelector<HTMLElement>(".font-extrabold");
-      if (!h2 || !bold) return;
+      if (!h2 || !bold || preview) return; // the preview's heading is React's while you type
 
       const mm = gsap.matchMedia(scope);
       mm.add({ desktop: MQ.desktopFine, motionOk: MQ.motionOk }, (ctx) => {
@@ -102,15 +100,15 @@ export function ContactBody({ children }: Props) {
   );
 
   const onCopy = async () => {
-    const ok = await copy(profile.email);
-    showToast(ok ? `Copied — ${profile.email}` : "Copy failed — select the email above");
+    const ok = await copy(contact.email);
+    showToast(ok ? `Copied — ${contact.email}` : "Copy failed — select the email above");
   };
 
   return (
     <div ref={scope}>
       {children}
 
-      <p className="mt-6 text-step-0 text-muted md:mt-8">{basedIn}</p>
+      <p className="wrap-anywhere mt-6 text-step-0 text-muted md:mt-8">{`Based in ${contact.location}.`}</p>
 
       <m.div
         variants={listVariants}
@@ -124,7 +122,12 @@ export function ContactBody({ children }: Props) {
             href={mailto}
             className="pressable inline-flex min-h-11 max-w-full items-center py-1 font-display text-step-1 sm:text-step-2 font-extrabold text-text wrap-anywhere decoration-tangerine decoration-2 underline-offset-8 hover:underline active:text-tangerine"
           >
-            {profile.email}
+            {/* too long for one line on a small phone: it breaks before the @ */}
+            <span className="min-w-0">
+              {contact.email.slice(0, at)}
+              <wbr />
+              {contact.email.slice(at)}
+            </span>
           </a>
         </m.div>
 
@@ -143,12 +146,14 @@ export function ContactBody({ children }: Props) {
           <Button variant="outline" href={mailto} icon={<Mail aria-hidden="true" />} iconPosition="left" className={buttonClass}>
             Open mail app
           </Button>
-          <Button variant="outline" href={profile.phoneHref} icon={<Phone aria-hidden="true" />} iconPosition="left" className={buttonClass}>
-            Call <span className="font-mono">{profile.phone}</span>
-          </Button>
+          {contact.phone ? (
+            <Button variant="outline" href={contact.phoneHref} icon={<Phone aria-hidden="true" />} iconPosition="left" className={buttonClass}>
+              Call <span className="font-mono">{contact.phone}</span>
+            </Button>
+          ) : null}
           <Button
             variant="outline"
-            href={profile.resumePdf}
+            href={contact.resumePdf}
             target="_blank"
             rel="noopener noreferrer"
             icon={<FileText aria-hidden="true" />}
@@ -160,10 +165,10 @@ export function ContactBody({ children }: Props) {
         </m.div>
 
         <m.ul variants={listVariants} className="hairline mt-12 divide-y divide-line">
-          {rows.map((row) => {
-            const hint = hrefHint(row.href);
+          {rows.map((row, i) => {
+            const hint = prettyUrl(row.href);
             return (
-              <m.li key={row.href} variants={itemVariants}>
+              <m.li key={i} variants={itemVariants}>
                 <a
                   href={row.href}
                   target="_blank"
@@ -171,7 +176,7 @@ export function ContactBody({ children }: Props) {
                   className="group pressable flex min-h-12 items-center justify-between gap-4 py-3 text-text"
                 >
                   <span className="flex min-w-0 items-baseline gap-3">
-                    <span className="flip font-display text-[1.1rem] font-semibold xs:text-step-1">
+                    <span className="flip wrap-anywhere font-display text-[1.1rem] font-semibold xs:text-step-1">
                       <span>{row.label}</span>
                       <span aria-hidden="true">{row.label}</span>
                     </span>

@@ -100,7 +100,7 @@ export function TopNav() {
     : { x: SPRING, opacity: { duration: 0.2 } };
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-50">
+    <header data-topbar="" className="pointer-events-none fixed inset-x-0 top-0 z-50">
       {/* ---------- Desktop bar (lg+) ---------- */}
       <div
         ref={barRef}
@@ -148,7 +148,7 @@ export function TopNav() {
           </ul>
 
           <div className="ml-auto flex items-center gap-1">
-            <Clock className="mr-3" />
+            <Clock city={profile.city} timeZone={profile.timezone} className="mr-3" />
             <a
               href={links.github.href}
               target="_blank"

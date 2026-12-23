@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { allSkills, links, profile, SITE } from "@/data/resume";
+import { jsonLd, postalAddress } from "@/lib/json-ld";
+import { EditEntry } from "@/components/editor/EditEntry";
 import { Providers } from "@/components/providers/Providers";
 import { TopNav } from "@/components/nav/TopNav";
 import { TabBar } from "@/components/nav/TabBar";
@@ -37,7 +39,7 @@ export const metadata: Metadata = {
   applicationName: SITE.name,
   authors: [{ name: profile.name, url: links.site.href }],
   creator: profile.name,
-  keywords: [profile.name, profile.role, profile.city, ...allSkills],
+  keywords: [...SITE.keywords],
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -65,11 +67,14 @@ const personJsonLd = {
   name: profile.name,
   jobTitle: profile.role,
   email: `mailto:${profile.email}`,
-  telephone: profile.phoneHref.replace("tel:", ""),
+  ...(profile.phoneHref ? { telephone: profile.phoneHref.replace("tel:", "") } : {}),
   url: SITE.url,
-  address: { "@type": "PostalAddress", addressLocality: profile.city, addressCountry: "IN" },
+  address: postalAddress(profile.city, profile.location),
   sameAs: [links.github.href, links.linkedin.href, links.site.href],
   knowsAbout: allSkills,
+  ...(profile.latest.current
+    ? { worksFor: { "@type": "Organization", name: profile.latest.company, ...(profile.latest.href ? { url: profile.latest.href } : {}) } }
+    : {}),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -93,11 +98,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <TopNav />
           {children}
           <TabBar />
+          {/* nothing for visitors: the owner's Edit button, once signed in (`?edit`) */}
+          <EditEntry className="pressable label-mono card-surface fixed right-3 bottom-[calc(var(--tabbar-space)+12px)] z-50 inline-flex min-h-11 items-center rounded-full px-4 text-text" />
           <Toast />
           <Cursor />
           <Grain />
         </Providers>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(personJsonLd) }} />
       </body>
     </html>
   );

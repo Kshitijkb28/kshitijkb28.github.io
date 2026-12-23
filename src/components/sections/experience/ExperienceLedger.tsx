@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import { experience } from "@/data/resume";
+import type { ViewExperience } from "@/data/view";
+import { usePreview } from "@/hooks/useStill";
 import { useSpotlight } from "@/hooks/useSpotlight";
 import { gsap, SplitText, useGSAP, MQ } from "@/lib/gsap";
 import { ExperienceEntry } from "./ExperienceEntry";
@@ -9,19 +10,21 @@ import { ExperienceEntry } from "./ExperienceEntry";
 /**
  * The list of roles with a vertical rail on the far left (1px --line) and a tangerine progress overlay that is
  * scrubbed (scaleY 0→1, origin top) across the entries. Nodes pop in per entry. Company names reveal with a
- * SplitText line mask on desktop (fine pointer, motion OK) and a plain fade on phones. Reduced motion: final state.
+ * SplitText line mask on desktop (fine pointer, motion OK) and a plain fade on phones. Reduced motion and the editor's
+ * preview: final state.
  *
  * Phone: rail at 16px, 8px nodes, entries padded 36px. Desktop: rail at 0, 10px nodes, entries start 40px in
  * (the <li> pulls 20px back with -mx-5 and pads 20px, so the glow/hover shape has room around the content).
  */
-export function ExperienceLedger() {
+export function ExperienceLedger({ entries: experience }: { entries: readonly ViewExperience[] }) {
+  const preview = usePreview();
   const spotRef = useSpotlight<HTMLDivElement>();
   const listRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
       const root = listRef.current;
-      if (!root) return;
+      if (!root || preview) return;
       const progress = root.querySelector<HTMLElement>("[data-rail-progress]");
       const entries = Array.from(root.querySelectorAll<HTMLElement>("[data-entry]"));
       const mm = gsap.matchMedia();
@@ -121,7 +124,7 @@ export function ExperienceLedger() {
           <span
             data-rail-progress
             className="absolute inset-0 block bg-tangerine"
-            style={{ transform: "scaleY(0)", transformOrigin: "50% 0" }}
+            style={preview ? undefined : { transform: "scaleY(0)", transformOrigin: "50% 0" }}
           />
         </div>
 

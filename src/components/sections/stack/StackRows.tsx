@@ -3,20 +3,19 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import clsx from "clsx";
 import { m } from "motion/react";
-import { skills } from "@/data/resume";
+import type { SkillGroupEntry } from "@/data/contract";
 import { Chip } from "@/components/ui/Chip";
-import { useMediaQuery, useReducedMotion } from "@/hooks/useMediaQuery";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useStill } from "@/hooks/useStill";
 import { gsap, useGSAP, MQ } from "@/lib/gsap";
 import { rowColour } from "./ramp";
 
 type Mode = "motion" | "gsap" | "static";
 
-const rows = skills.map((group, i) => ({ ...group, colour: rowColour(i, skills.length) }));
-
-/** Mini tower geometry: slab height and the step between slabs (px); the box grows with the number of groups. */
+/** Mini tower geometry (px): slab height, the step between slabs and the most they may span. More groups stand closer, and the tower stands 8 px left of its column's centre: tilted, its lower right corner comes forward, past the edge of a 1024 px window otherwise. */
 const SLAB = 16;
 const SLAB_STEP = 34;
-const TOWER_HEIGHT = SLAB + SLAB_STEP * Math.max(0, rows.length - 1);
+const TOWER_SPAN = SLAB_STEP * 6;
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const rowVariants = {
@@ -63,20 +62,27 @@ function RowShell({ mode, className, style, children, ...hover }: {
 function ChipShell({ mode, children }: { mode: Mode; children: ReactNode }) {
   if (mode === "motion") {
     return (
-      <m.li data-chip="" variants={chipVariants}>
+      <m.li data-chip="" className="flex min-w-0 max-w-full" variants={chipVariants}>
         {children}
       </m.li>
     );
   }
-  return <li data-chip="">{children}</li>;
+  return (
+    <li data-chip="" className="flex min-w-0 max-w-full">
+      {children}
+    </li>
+  );
 }
 
-export function StackRows() {
-  const reduced = useReducedMotion();
+export function StackRows({ skills }: { skills: readonly SkillGroupEntry[] }) {
+  const rows = skills.map((group, i) => ({ ...group, colour: rowColour(i, skills.length) }));
+  const slabStep = Math.min(SLAB_STEP, TOWER_SPAN / Math.max(1, rows.length - 1));
+  const towerHeight = SLAB + slabStep * Math.max(0, rows.length - 1);
+  const still = useStill();
   const desktopFine = useMediaQuery(MQ.desktopFine);
-  // Server + hydration: "motion" (both hooks return false). Switching mode remounts the list (key) so
+  // Server + hydration: "motion" (both hooks return false; the editor's preview is always "static"). Switching mode remounts the list (key) so
   // the two animation systems never touch the same element.
-  const mode: Mode = reduced ? "static" : desktopFine ? "gsap" : "motion";
+  const mode: Mode = still ? "static" : desktopFine ? "gsap" : "motion";
 
   const listRef = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState<number | null>(null);
@@ -110,7 +116,7 @@ export function StackRows() {
   );
 
   return (
-    <div className="mt-10 grid gap-10 md:mt-14 lg:grid-cols-[1fr_200px]">
+    <div className="mt-10 grid gap-10 md:mt-14 lg:grid-cols-[minmax(0,1fr)_200px]">
       <ul ref={listRef} key={mode} className="flex min-w-0 flex-col gap-3" aria-label="Skill groups">
         {rows.map((row, i) => (
           <RowShell
@@ -119,15 +125,15 @@ export function StackRows() {
             onPointerEnter={() => setActive(i)}
             onPointerLeave={() => setActive(null)}
             style={{ "--row": row.colour, borderLeftColor: row.colour, borderLeftWidth: 3 } as CSSProperties}
-            className="card-surface grid min-w-0 grid-cols-1 gap-3 rounded-2xl p-4 transition-shadow duration-300 md:grid-cols-[11rem_1fr] md:items-center md:gap-4 md:p-5 hover:[box-shadow:inset_3px_0_12px_-6px_var(--row),inset_0_1px_0_rgba(255,255,255,0.04)]"
+            className="card-surface grid min-w-0 grid-cols-1 gap-3 rounded-2xl p-4 transition-shadow duration-300 md:grid-cols-[11rem_minmax(0,1fr)] md:items-center md:gap-4 md:p-5 hover:[box-shadow:inset_3px_0_12px_-6px_var(--row),inset_0_1px_0_rgba(255,255,255,0.04)]"
           >
             <p className="label-mono flex items-center gap-2.5 text-text">
               <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: row.colour }} />
-              {row.label}
+              <span className="wrap-anywhere min-w-0">{row.label}</span>
             </p>
             <ul className="flex min-w-0 flex-wrap gap-2" aria-label={`${row.label} tools`}>
-              {row.items.map((item) => (
-                <ChipShell key={item} mode={mode}>
+              {row.items.map((item, j) => (
+                <ChipShell key={j} mode={mode}>
                   <Chip
                     size="md"
                     className="transition-[translate,background-color,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--row)_45%,transparent)] hover:bg-[color-mix(in_srgb,var(--row)_12%,transparent)]"
@@ -145,8 +151,8 @@ export function StackRows() {
       <div aria-hidden="true" className="hidden items-center justify-center lg:flex">
         <div
           data-active={active ?? undefined}
-          className="relative w-[200px]"
-          style={{ height: TOWER_HEIGHT, transform: "perspective(600px) rotateX(55deg) rotateZ(-20deg)", transformStyle: "preserve-3d" }}
+          className="relative -left-2 w-[200px]"
+          style={{ height: towerHeight, transform: "perspective(600px) rotateX(55deg) rotateZ(-20deg)", transformStyle: "preserve-3d" }}
         >
           {rows.map((row, i) => {
             const isActive = active === i;
@@ -162,7 +168,7 @@ export function StackRows() {
                 style={{
                   background: row.colour,
                   height: SLAB,
-                  transform: `translateY(${i * SLAB_STEP}px)`,
+                  transform: `translateY(${i * slabStep}px)`,
                   boxShadow: `0 6px 0 -1px color-mix(in srgb, ${row.colour} 55%, #0A0B0E)`,
                 }}
               />

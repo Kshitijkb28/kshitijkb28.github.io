@@ -2,22 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import clsx from "clsx";
-import { projects } from "@/data/resume";
+import type { ViewProject } from "@/data/view";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useSpotlight } from "@/hooks/useSpotlight";
 import { ProjectCard } from "./ProjectCard";
 
-const TOTAL = String(projects.length).padStart(2, "0");
-
 /**
- * Native scroll-snap carousel: phones, tablets, touch laptops and reduced motion at any width.
+ * Native scroll-snap carousel: phones, tablets, touch laptops, reduced motion at any width, screens too short for the
+ * pinned track, and the editor's preview.
  * The <ul> is its own horizontal scroller (overflow-x auto, overscroll contained) pulled edge-to-edge
  * inside the container with -mx/px gutters, so the page itself never scrolls horizontally.
  */
-export function ProjectsCarousel() {
+export function ProjectsCarousel({ projects }: { projects: readonly ViewProject[] }) {
+  const total = String(projects.length).padStart(2, "0");
   const reduced = useReducedMotion();
   const listRef = useSpotlight<HTMLUListElement>();
-  const [active, setActive] = useState(0);
+  const [current, setActive] = useState(0);
+  const active = Math.min(current, projects.length - 1);
+  // the editor adds, removes and reorders cards: watch the ones that are there
+  const ids = projects.map((p) => p.id).join(" ");
 
   useEffect(() => {
     const list = listRef.current;
@@ -42,7 +45,7 @@ export function ProjectsCarousel() {
     );
     items.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [listRef]);
+  }, [listRef, ids]);
 
   const goTo = useCallback(
     (index: number) => {
@@ -71,7 +74,7 @@ export function ProjectsCarousel() {
           <li key={project.id} className="w-[min(85vw,360px)] shrink-0 snap-start lg:w-[min(85vw,420px)]">
             {/* No per-card entrance: a card clipped by the scroller never intersects the viewport, so it would
                 swipe in blank and fade only after the snap. The section heading above already animates in. */}
-            <ProjectCard project={project} total={TOTAL} className="h-full" />
+            <ProjectCard project={project} total={total} className="h-full" />
           </li>
         ))}
       </ul>

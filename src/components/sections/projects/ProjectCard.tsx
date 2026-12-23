@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { ArrowUpRight } from "lucide-react";
-import type { Project } from "@/data/resume";
+import type { ProjectSkin, ViewProject } from "@/data/view";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 
@@ -24,7 +24,7 @@ const coloured: Omit<SkinStyles, "card"> = {
   button: "border-ink/30! text-ink! hover:border-ink/50! hover:bg-ink/10!",
 };
 
-const skins: Record<Project["skin"], SkinStyles> = {
+const skins: Record<ProjectSkin, SkinStyles> = {
   surface: {
     card: "card-surface text-text",
     meta: "text-muted",
@@ -37,7 +37,7 @@ const skins: Record<Project["skin"], SkinStyles> = {
 };
 
 interface Props {
-  project: Project;
+  project: ViewProject;
   /** Zero-padded count, e.g. "03". */
   total: string;
   className?: string;
@@ -45,12 +45,12 @@ interface Props {
 
 /**
  * Shared project card (desktop track + mobile carousel). The card itself is not a link;
- * the only interactive element is the "Visit" button, so nested-link semantics stay clean.
+ * the only interactive element is the "Visit" button (left out without a link), so nested-link semantics stay clean.
  */
 export function ProjectCard({ project, total, className }: Props) {
   const skin = skins[project.skin];
   const titleId = `project-${project.id}-title`;
-  const linkText = project.linkLabel ?? `Visit ${project.domain}`;
+  const linkText = project.linkLabel ?? `Visit ${project.domain ?? project.name}`;
   return (
     <article
       aria-labelledby={titleId}
@@ -75,15 +75,15 @@ export function ProjectCard({ project, total, className }: Props) {
         {project.initial}
       </span>
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         <p className={clsx("label-mono flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1", skin.meta)}>
-          <span>
+          <span className="shrink-0">
             {project.index}
             <span aria-hidden="true"> / </span>
             <span className="sr-only">of </span>
             {total}
           </span>
-          <span>{project.context}</span>
+          <span className="wrap-anywhere min-w-0">{project.context}</span>
         </p>
 
         <h3 id={titleId} className="font-display text-step-2 wrap-anywhere mt-4 font-extrabold">
@@ -92,34 +92,38 @@ export function ProjectCard({ project, total, className }: Props) {
         <p className={clsx("text-step-0 wrap-anywhere mt-3", skin.blurb)}>{project.blurb}</p>
 
         <ul className="text-step-0 mt-5 space-y-2.5">
-          {project.bullets.map((bullet) => (
-            <li key={bullet} className="wrap-anywhere flex gap-3">
+          {project.bullets.map((bullet, i) => (
+            <li key={i} className="wrap-anywhere flex gap-3">
               <span aria-hidden="true" className={clsx("mt-[0.62em] size-1.5 shrink-0 rounded-full", skin.marker)} />
-              <span>{bullet}</span>
+              <span className="min-w-0">{bullet}</span>
             </li>
           ))}
         </ul>
 
-        <ul className="mt-6 flex flex-wrap gap-2" aria-label="Built with">
-          {project.tags.map((tag) => (
-            <li key={tag} className="flex">
-              <Chip className={skin.chip}>{tag}</Chip>
-            </li>
-          ))}
-        </ul>
+        {project.tags.length ? (
+          <ul className="mt-6 flex flex-wrap gap-2" aria-label="Built with">
+            {project.tags.map((tag, i) => (
+              <li key={i} className="flex min-w-0 max-w-full">
+                <Chip className={skin.chip}>{tag}</Chip>
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
-        <div className="mt-auto pt-8">
-          <Button
-            href={project.href}
-            variant="outline"
-            size="lg"
-            icon={<ArrowUpRight aria-hidden="true" />}
-            className={clsx("wrap-anywhere w-full text-center whitespace-normal! sm:w-auto", skin.button)}
-            aria-label={`${linkText} (opens in a new tab)`}
-          >
-            {linkText}
-          </Button>
-        </div>
+        {project.href ? (
+          <div className="mt-auto pt-8">
+            <Button
+              href={project.href}
+              variant="outline"
+              size="lg"
+              icon={<ArrowUpRight aria-hidden="true" />}
+              className={clsx("wrap-anywhere w-full max-w-full text-center whitespace-normal! max-sm:px-4 sm:w-auto", skin.button)}
+              aria-label={`${linkText} (opens in a new tab)`}
+            >
+              {linkText}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </article>
   );
